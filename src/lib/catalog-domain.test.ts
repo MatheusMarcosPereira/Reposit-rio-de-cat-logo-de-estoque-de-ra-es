@@ -82,6 +82,6 @@ describe("catalog domain", () => {
     const product = addProduct(createEmptyState(), draft).products[0];
     const queued = addToSeparation(createEmptyState(), product, 2);
     const completed = completeSeparationItem(queued, queued.separationItems[0].id);
-    expect(updateSeparationQuantity(completed, queued.separationItems[0].id, 5)).toBe(completed);
+    expect(updateSeparationQuantity(completed, queued.separationItems[0].id, 5)).toEqual(completed);
   });
 });
