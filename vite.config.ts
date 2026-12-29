@@ -7,7 +7,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: null,
-      outDir: "dist/client",
+      outDir: ".output/public",
       manifest: false,
       devOptions: { enabled: false },
       workbox: {
