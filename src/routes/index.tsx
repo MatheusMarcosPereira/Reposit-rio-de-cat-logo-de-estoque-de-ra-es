@@ -1,3 +1,4 @@
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Boxes, ClipboardList, History, PawPrint } from "lucide-react";
 
@@ -18,8 +19,6 @@ const tabs: { id: AppTab; label: string; shortLabel: string; icon: typeof Clipbo
 export const Route = createFileRoute("/")({
   component: Index,
 });
-
-import { createFileRoute } from "@tanstack/react-router";
 
 function Index() {
   const store = useCatalogStore();
