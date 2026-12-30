@@ -58,10 +58,10 @@ import {
 interface SeparationTabProps {
   products: Product[];
   items: SeparationItem[];
-  onAdd: (product: Product, quantity: number) => void;
-  onUpdateQuantity: (itemId: string, quantity: number) => void;
-  onRemove: (itemId: string) => void;
-  onComplete: (itemId: string) => void;
+  onAdd: (product: Product, quantity: number) => Promise<boolean>;
+  onUpdateQuantity: (itemId: string, quantity: number) => Promise<boolean>;
+  onRemove: (itemId: string) => Promise<boolean>;
+  onComplete: (itemId: string) => Promise<boolean>;
   onGoCatalog: () => void;
 }
 
@@ -75,6 +75,7 @@ export function SeparationTab({
   onGoCatalog,
 }: SeparationTabProps) {
   const activeProducts = useMemo(() => products.filter((product) => product.active), [products]);
+  const [saving, setSaving] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [quantityError, setQuantityError] = useState("");
@@ -95,7 +96,8 @@ export function SeparationTab({
     month: "long",
   });
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
+    if (saving) return;
     const parsedQuantity = Number(quantity);
     if (!selectedProduct) {
       setQuantityError("Escolha um produto ativo.");
@@ -105,7 +107,10 @@ export function SeparationTab({
       setQuantityError("Informe uma quantidade inteira maior que zero.");
       return;
     }
-    onAdd(selectedProduct, parsedQuantity);
+    setSaving(true);
+    const saved = await onAdd(selectedProduct, parsedQuantity);
+    setSaving(false);
+    if (!saved) return;
     setQuantity("1");
     setQuantityError("");
     toast.success(`${parsedQuantity} ${parsedQuantity === 1 ? "unidade adicionada" : "unidades adicionadas"} à separação.`);
@@ -209,7 +214,7 @@ export function SeparationTab({
               </div>
             </div>
             {quantityError && <p className="text-sm text-destructive">{quantityError}</p>}
-            <Button className="h-12 w-full rounded-xl" onClick={handleAdd}>
+            <Button className="h-12 w-full rounded-xl" onClick={handleAdd} disabled={saving}>
               <Plus className="size-5" /> Adicionar pendentes
             </Button>
           </div>
@@ -283,10 +288,11 @@ export function SeparationTab({
           onOpenChange={(open) => {
             if (!open) setEditingItem(null);
           }}
-          onSave={(value) => {
-            onUpdateQuantity(editingItem.id, value);
+          onSave={async (value) => {
+            if (!(await onUpdateQuantity(editingItem.id, value))) return false;
             setEditingItem(null);
             toast.success("Quantidade atualizada.");
+            return true;
           }}
         />
       )}
@@ -297,7 +303,7 @@ export function SeparationTab({
           if (!open) setCompleteTarget(null);
         }}
       >
-        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-3xl">
+        <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-3xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Concluir este item?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -309,11 +315,8 @@ export function SeparationTab({
             <AlertDialogCancel className="h-11">Voltar</AlertDialogCancel>
             <AlertDialogAction
               className="h-11"
-              onClick={() => {
-                if (completeTarget) {
-                  onComplete(completeTarget.id);
-                  toast.success("Item concluído e registrado no histórico.");
-                }
+              onClick={async () => {
+                if (completeTarget && await onComplete(completeTarget.id)) toast.success("Item concluído e registrado no histórico.");
               }}
             >
               <Check className="size-4" /> Confirmar conclusão
@@ -328,7 +331,7 @@ export function SeparationTab({
           if (!open) setRemoveTarget(null);
         }}
       >
-        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-3xl">
+        <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-3xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Remover item pendente?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -340,11 +343,8 @@ export function SeparationTab({
             <AlertDialogCancel className="h-11">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (removeTarget) {
-                  onRemove(removeTarget.id);
-                  toast.success("Item removido da separação.");
-                }
+              onClick={async () => {
+                if (removeTarget && await onRemove(removeTarget.id)) toast.success("Item removido da separação.");
               }}
             >
               Remover item
@@ -433,23 +433,26 @@ function EditQuantityDialog({
 }: {
   item: SeparationItem;
   onOpenChange: (open: boolean) => void;
-  onSave: (quantity: number) => void;
+  onSave: (quantity: number) => Promise<boolean>;
 }) {
   const [quantity, setQuantity] = useState(String(item.quantity));
   const [error, setError] = useState("");
   const parsedQuantity = Number(quantity);
 
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (saving) return;
     if (!isPositiveInteger(parsedQuantity)) {
       setError("Informe uma quantidade inteira maior que zero.");
       return;
     }
-    onSave(parsedQuantity);
+    setSaving(true);
+    try { await onSave(parsedQuantity); } finally { setSaving(false); }
   };
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] rounded-3xl">
+      <DialogContent className="w-[calc(100%_-_2rem)] rounded-3xl">
         <DialogHeader>
           <DialogTitle>Editar quantidade</DialogTitle>
           <DialogDescription>{item.productName}</DialogDescription>
@@ -495,7 +498,7 @@ function EditQuantityDialog({
           <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button className="h-11" onClick={save}>
+          <Button className="h-11" onClick={save} disabled={saving}>
             Salvar quantidade
           </Button>
         </DialogFooter>
