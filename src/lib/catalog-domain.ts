@@ -8,7 +8,7 @@ import {
 } from "./catalog-model";
 
 function productFields(draft: ProductDraft) {
-  const photo = draft.photoUrl ? { photoUrl: draft.photoUrl } : {};
+  const photo = { photoUrl: draft.photoUrl };
   return {
     name: draft.name.trim(),
     brand: draft.brand.trim(),
