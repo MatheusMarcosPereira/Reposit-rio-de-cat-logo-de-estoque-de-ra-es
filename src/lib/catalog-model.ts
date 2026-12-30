@@ -41,6 +41,8 @@ export interface Product {
   createdAt: string;
   updatedAt: string;
   photoUrl?: string;
+  photoPath?: string;
+  ownerId?: string;
 }
 
 export interface ProductDraft {
@@ -55,6 +57,7 @@ export interface ProductDraft {
   description: string;
   active: boolean;
   photoUrl: string;
+  photoFile?: File;
 }
 
 export type SeparationStatus = "pending" | "completed";
@@ -113,7 +116,7 @@ export function createId(): string {
 }
 
 export function isPositiveInteger(value: number): boolean {
-  return Number.isInteger(value) && value > 0;
+  return Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647;
 }
 
 export function formatWeight(weightKg: number): string {
