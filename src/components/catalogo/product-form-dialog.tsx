@@ -1,6 +1,7 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Package } from "lucide-react";
 
+import { validatePhoto } from "@/lib/catalog-cloud";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,7 +36,7 @@ import {
 interface ProductFormDialogProps {
   product: Product | null;
   onOpenChange: (open: boolean) => void;
-  onSave: (draft: ProductDraft) => void;
+  onSave: (draft: ProductDraft) => Promise<boolean>;
 }
 
 interface FormState {
@@ -87,6 +88,9 @@ function initialForm(product: Product | null): FormState {
 
 export function ProductFormDialog({ product, onOpenChange, onSave }: ProductFormDialogProps) {
   const [form, setForm] = useState<FormState>(() => initialForm(product));
+  const [photoFile, setPhotoFile] = useState<File | undefined>();
+  const [saving, setSaving] = useState(false);
+  useEffect(() => () => { if (form.photoUrl.startsWith("blob:")) URL.revokeObjectURL(form.photoUrl); }, [form.photoUrl]);
   const [errors, setErrors] = useState<FormErrors>({});
 
   const setField = <K extends keyof FormState>(field: K, value: FormState[K]) => {
@@ -101,15 +105,17 @@ export function ProductFormDialog({ product, onOpenChange, onSave }: ProductForm
   const handlePhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setErrors((current) => ({ ...current, photoUrl: "Escolha um arquivo de imagem." }));
+    try { validatePhoto(file); } catch (error) {
+      setErrors((current) => ({ ...current, photoUrl: error instanceof Error ? error.message : "Foto inválida." }));
       return;
     }
+    setPhotoFile(file);
     setField("photoUrl", URL.createObjectURL(file));
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
     const nextErrors: FormErrors = {};
     const weight = Number(form.weightKg.replace(",", "."));
     if (!form.name.trim()) nextErrors.name = "Informe o nome ou a linha da ração.";
@@ -122,7 +128,8 @@ export function ProductFormDialog({ product, onOpenChange, onSave }: ProductForm
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0 || !form.phase || !form.category) return;
 
-    onSave({
+    setSaving(true);
+    try { await onSave({
       name: form.name,
       brand: form.brand,
       weightKg: weight,
@@ -134,12 +141,13 @@ export function ProductFormDialog({ product, onOpenChange, onSave }: ProductForm
       description: form.description,
       active: form.active,
       photoUrl: form.photoUrl,
-    });
+      ...(photoFile ? { photoFile } : {}),
+    }); } finally { setSaving(false); }
   };
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl p-5 sm:max-w-2xl sm:p-6">
+      <DialogContent className="max-h-[92dvh] w-[calc(100%_-_2rem)] overflow-y-auto rounded-3xl p-5 sm:max-w-2xl sm:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl">{product ? "Editar ração" : "Nova ração"}</DialogTitle>
           <DialogDescription>
@@ -148,6 +156,7 @@ export function ProductFormDialog({ product, onOpenChange, onSave }: ProductForm
         </DialogHeader>
 
         <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <fieldset disabled={saving} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="product-name">Nome / linha *</Label>
@@ -278,19 +287,21 @@ export function ProductFormDialog({ product, onOpenChange, onSave }: ProductForm
                 <Input
                   id="product-photo"
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={handlePhoto}
                   className="h-auto cursor-pointer py-2 text-sm"
                 />
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Prévia local: a foto aparece até recarregar a página e ainda não é salva. O
-                  armazenamento definitivo será conectado na próxima etapa.
+                  JPEG, PNG ou WebP, até 10 MB. A foto será salva no armazenamento privado
+                  junto com a ração.
                 </p>
                 {errors.photoUrl && <p className="text-sm text-destructive">{errors.photoUrl}</p>}
                 {form.photoUrl ? (
                   <img
                     src={form.photoUrl}
                     alt="Prévia da embalagem"
+                    width={128}
+                    height={128}
                     className="mt-2 h-32 w-32 rounded-2xl border object-cover"
                   />
                 ) : (
@@ -329,9 +340,10 @@ export function ProductFormDialog({ product, onOpenChange, onSave }: ProductForm
               Cancelar
             </Button>
             <Button type="submit" className="h-12">
-              {product ? "Salvar alterações" : "Cadastrar ração"}
+              {saving ? "Salvando…" : product ? "Salvar alterações" : "Cadastrar ração"}
             </Button>
           </DialogFooter>
+          </fieldset>
         </form>
       </DialogContent>
     </Dialog>
