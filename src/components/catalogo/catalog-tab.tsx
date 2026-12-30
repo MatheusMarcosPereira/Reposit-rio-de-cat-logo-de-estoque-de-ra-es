@@ -49,8 +49,8 @@ interface CatalogTabProps {
   products: Product[];
   search: AppSearch;
   onSearchChange: (patch: SearchPatch) => void;
-  onSaveProduct: (draft: ProductDraft, productId?: string) => void;
-  onDeleteProduct: (productId: string) => void;
+  onSaveProduct: (draft: ProductDraft, productId?: string) => Promise<boolean>;
+  onDeleteProduct: (productId: string) => Promise<boolean>;
 }
 
 export function CatalogTab({
@@ -98,10 +98,11 @@ export function CatalogTab({
     setEditingProduct(product);
     setFormOpen(true);
   };
-  const handleSave = (draft: ProductDraft) => {
-    onSaveProduct(draft, editingProduct?.id);
+  const handleSave = async (draft: ProductDraft) => {
+    if (!(await onSaveProduct(draft, editingProduct?.id))) return false;
     setFormOpen(false);
     toast.success(editingProduct ? "Ração atualizada com sucesso." : "Ração cadastrada com sucesso.");
+    return true;
   };
   const clearFilters = () => {
     onSearchChange({
@@ -116,8 +117,8 @@ export function CatalogTab({
 
   return (
     <section aria-labelledby="catalog-title" className="space-y-5">
-      <div className="flex items-end justify-between gap-3">
-        <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+        <div className="min-w-0">
           <p className="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-primary/70">
             Organize seu estoque
           </p>
@@ -155,6 +156,7 @@ export function CatalogTab({
             className="h-12 shrink-0 rounded-xl px-3 sm:px-4"
             onClick={() => setShowFilters((current) => !current)}
             aria-expanded={showFilters}
+            aria-label="Filtros"
           >
             <SlidersHorizontal className="size-5" />
             <span className="hidden sm:inline">Filtros</span>
@@ -262,7 +264,7 @@ export function CatalogTab({
           if (!open) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-3xl">
+        <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-3xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir esta ração?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -274,11 +276,8 @@ export function CatalogTab({
             <AlertDialogCancel className="h-11">Cancelar</AlertDialogCancel>
             <AlertDialogAction
               className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (deleteTarget) {
-                  onDeleteProduct(deleteTarget.id);
-                  toast.success("Ração excluída do catálogo.");
-                }
+              onClick={async () => {
+                if (deleteTarget && await onDeleteProduct(deleteTarget.id)) toast.success("Ração excluída do catálogo.");
               }}
             >
               Excluir ração
@@ -359,6 +358,8 @@ function ProductCard({
           <img
             src={product.photoUrl}
             alt={`Embalagem de ${product.name}`}
+            width={80}
+            height={80}
             className="size-20 shrink-0 rounded-2xl border object-cover"
             loading="lazy"
           />
