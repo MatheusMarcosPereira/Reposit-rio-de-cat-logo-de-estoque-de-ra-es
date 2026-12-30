@@ -1,67 +1,35 @@
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-
-import {
-  addProduct as addProductToState,
-  addToSeparation as addItemToState,
-  completeSeparationItem as completeItemInState,
-  deleteProduct as deleteProductFromState,
-  removeSeparationItem as removeItemFromState,
-  updateProduct as updateProductInState,
-  updateSeparationQuantity as updateItemQuantityInState,
-} from "@/lib/catalog-domain";
-import type { CatalogState, Product, ProductDraft } from "@/lib/catalog-model";
-import { ensureCurrentDay, loadCatalogState, saveCatalogState } from "@/lib/catalog-storage";
+import { useEffect } from 'react';
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { addCloudSeparation, catalogQueryKey, changeCloudSeparation, deleteCloudProduct, loadCloudCatalog, saveCloudProduct } from '@/lib/catalog-cloud';
+import { getDateKey, type Product, type ProductDraft } from '@/lib/catalog-model';
 
 export function useCatalogStore() {
-  const [state, setState] = useState<CatalogState | null>(null);
-
-  useEffect(() => {
-    setState(loadCatalogState());
-  }, []);
-
-  useEffect(() => {
-    if (!state) return;
-    try {
-      saveCatalogState(state);
-    } catch {
-      toast.error("Não foi possível salvar os dados neste navegador.");
-    }
-  }, [state]);
-
+  const queryClient = useQueryClient();
+  const { data } = useSuspenseQuery({ queryKey: catalogQueryKey, queryFn: loadCloudCatalog, staleTime: 30_000, refetchInterval: 30 * 60_000, retry: false });
+  const mutation = useMutation({ mutationFn: async (operation: () => Promise<void>) => operation(), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: catalogQueryKey }); } });
   useEffect(() => {
     const checkDay = () => {
-      setState((current) => (current ? ensureCurrentDay(current) : current));
+      if (data.state.separationDate !== getDateKey()) void queryClient.invalidateQueries({ queryKey: catalogQueryKey });
     };
-    const interval = window.setInterval(checkDay, 60_000);
-    window.addEventListener("focus", checkDay);
-    document.addEventListener("visibilitychange", checkDay);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("focus", checkDay);
-      document.removeEventListener("visibilitychange", checkDay);
-    };
-  }, []);
-
-  const update = (updater: (current: CatalogState) => CatalogState) => {
-    setState((current) => (current ? updater(current) : current));
+    const interval = window.setInterval(checkDay, 1000);
+    window.addEventListener('focus', checkDay);
+    document.addEventListener('visibilitychange', checkDay);
+    return () => { window.clearInterval(interval); window.removeEventListener('focus', checkDay); document.removeEventListener('visibilitychange', checkDay); };
+  }, [data.state.separationDate, queryClient]);
+  const run = async (operation: () => Promise<void>): Promise<boolean> => {
+    if (data.accessRequired) { toast.error('O acesso privado aguarda a configuração de entrada por conta. Nenhum dado foi salvo.'); return false; }
+    try { await mutation.mutateAsync(operation); return true; }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Não foi possível salvar. Tente novamente.'); return false; }
   };
-
   return {
-    state,
-    isLoading: state === null,
-    addProduct: (draft: ProductDraft) => update((current) => addProductToState(current, draft)),
-    updateProduct: (productId: string, draft: ProductDraft) =>
-      update((current) => updateProductInState(current, productId, draft)),
-    deleteProduct: (productId: string) =>
-      update((current) => deleteProductFromState(current, productId)),
-    addToSeparation: (product: Product, quantity: number) =>
-      update((current) => addItemToState(current, product, quantity)),
-    updateSeparationQuantity: (itemId: string, quantity: number) =>
-      update((current) => updateItemQuantityInState(current, itemId, quantity)),
-    removeSeparationItem: (itemId: string) =>
-      update((current) => removeItemFromState(current, itemId)),
-    completeSeparationItem: (itemId: string) =>
-      update((current) => completeItemInState(current, itemId)),
+    state: data.state, accessRequired: data.accessRequired, isSaving: mutation.isPending,
+    addProduct: (draft: ProductDraft) => run(() => saveCloudProduct(draft)),
+    updateProduct: (id: string, draft: ProductDraft) => run(() => saveCloudProduct(draft, data.state.products.find((p) => p.id === id))),
+    deleteProduct: (id: string) => run(async () => { const product = data.state.products.find((p) => p.id === id); if (product) await deleteCloudProduct(product); }),
+    addToSeparation: (product: Product, quantity: number) => run(() => addCloudSeparation(product.id, quantity)),
+    updateSeparationQuantity: (id: string, quantity: number) => run(() => changeCloudSeparation(id, 'quantity', quantity)),
+    removeSeparationItem: (id: string) => run(() => changeCloudSeparation(id, 'remove')),
+    completeSeparationItem: (id: string) => run(() => changeCloudSeparation(id, 'complete')),
   };
 }
