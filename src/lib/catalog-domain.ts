@@ -158,8 +158,7 @@ export function filterProducts(products: Product[], filters: ProductFilters): Pr
   const query = filters.query?.trim().toLocaleLowerCase("pt-BR") ?? "";
   return products.filter((product) => {
     const matchesQuery =
-      !query ||
-      `${product.name} ${product.brand}`.toLocaleLowerCase("pt-BR").includes(query);
+      !query || `${product.name} ${product.brand}`.toLocaleLowerCase("pt-BR").includes(query);
     const matchesBrand = !filters.brand || product.brand === filters.brand;
     const matchesPhase = !filters.phase || product.phase === filters.phase;
     const matchesWeight = !filters.weight || String(product.weightKg) === filters.weight;
@@ -192,8 +191,7 @@ export function filterHistory(
   const query = filters.query?.trim().toLocaleLowerCase("pt-BR") ?? "";
   return history.filter((entry) => {
     const matchesQuery =
-      !query ||
-      `${entry.productName} ${entry.brand}`.toLocaleLowerCase("pt-BR").includes(query);
+      !query || `${entry.productName} ${entry.brand}`.toLocaleLowerCase("pt-BR").includes(query);
     const matchesFrom = !filters.from || entry.dateKey >= filters.from;
     const matchesTo = !filters.to || entry.dateKey <= filters.to;
     return matchesQuery && matchesFrom && matchesTo;

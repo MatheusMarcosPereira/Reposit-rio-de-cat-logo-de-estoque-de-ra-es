@@ -126,11 +126,14 @@ export function formatWeight(weightKg: number): string {
 export function formatDateKey(dateKey: string, options?: Intl.DateTimeFormatOptions): string {
   const date = new Date(`${dateKey}T12:00:00`);
   if (Number.isNaN(date.getTime())) return dateKey;
-  return new Intl.DateTimeFormat("pt-BR", options ?? {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  return new Intl.DateTimeFormat(
+    "pt-BR",
+    options ?? {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    },
+  ).format(date);
 }
 
 export function formatDateTime(isoDate: string): string {

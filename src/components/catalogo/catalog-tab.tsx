@@ -70,8 +70,7 @@ export function CatalogTab({
     [products],
   );
   const weights = useMemo(
-    () =>
-      [...new Set(products.map((product) => product.weightKg))].sort((a, b) => a - b),
+    () => [...new Set(products.map((product) => product.weightKg))].sort((a, b) => a - b),
     [products],
   );
   const filteredProducts = useMemo(
@@ -101,7 +100,9 @@ export function CatalogTab({
   const handleSave = async (draft: ProductDraft) => {
     if (!(await onSaveProduct(draft, editingProduct?.id))) return false;
     setFormOpen(false);
-    toast.success(editingProduct ? "Ração atualizada com sucesso." : "Ração cadastrada com sucesso.");
+    toast.success(
+      editingProduct ? "Ração atualizada com sucesso." : "Ração cadastrada com sucesso.",
+    );
     return true;
   };
   const clearFilters = () => {
@@ -160,7 +161,9 @@ export function CatalogTab({
           >
             <SlidersHorizontal className="size-5" />
             <span className="hidden sm:inline">Filtros</span>
-            <ChevronDown className={`size-4 transition-transform ${showFilters ? "rotate-180" : ""}`} />
+            <ChevronDown
+              className={`size-4 transition-transform ${showFilters ? "rotate-180" : ""}`}
+            />
           </Button>
         </div>
 
@@ -169,22 +172,31 @@ export function CatalogTab({
             <FilterSelect
               label="Marca"
               value={search.brand ?? "all"}
-              onValueChange={(value) => onSearchChange({ brand: value === "all" ? undefined : value })}
+              onValueChange={(value) =>
+                onSearchChange({ brand: value === "all" ? undefined : value })
+              }
               options={brands.map((brand) => ({ value: brand, label: brand }))}
               allLabel="Todas as marcas"
             />
             <FilterSelect
               label="Fase"
               value={search.phase ?? "all"}
-              onValueChange={(value) => onSearchChange({ phase: value === "all" ? undefined : value })}
+              onValueChange={(value) =>
+                onSearchChange({ phase: value === "all" ? undefined : value })
+              }
               options={PHASES.map((phase) => ({ value: phase, label: phaseLabels[phase] }))}
               allLabel="Todas as fases"
             />
             <FilterSelect
               label="Peso"
               value={search.weight ?? "all"}
-              onValueChange={(value) => onSearchChange({ weight: value === "all" ? undefined : value })}
-              options={weights.map((weight) => ({ value: String(weight), label: formatWeight(weight) }))}
+              onValueChange={(value) =>
+                onSearchChange({ weight: value === "all" ? undefined : value })
+              }
+              options={weights.map((weight) => ({
+                value: String(weight),
+                label: formatWeight(weight),
+              }))}
               allLabel="Todos os pesos"
             />
             <FilterSelect
@@ -202,7 +214,9 @@ export function CatalogTab({
             <FilterSelect
               label="Situação"
               value={search.status ?? "all"}
-              onValueChange={(value) => onSearchChange({ status: value === "all" ? undefined : value })}
+              onValueChange={(value) =>
+                onSearchChange({ status: value === "all" ? undefined : value })
+              }
               options={[
                 { value: "active", label: "Ativos" },
                 { value: "inactive", label: "Inativos" },
@@ -277,7 +291,8 @@ export function CatalogTab({
             <AlertDialogAction
               className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
-                if (deleteTarget && await onDeleteProduct(deleteTarget.id)) toast.success("Ração excluída do catálogo.");
+                if (deleteTarget && (await onDeleteProduct(deleteTarget.id)))
+                  toast.success("Ração excluída do catálogo.");
               }}
             >
               Excluir ração

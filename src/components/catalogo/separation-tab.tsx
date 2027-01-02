@@ -113,7 +113,9 @@ export function SeparationTab({
     if (!saved) return;
     setQuantity("1");
     setQuantityError("");
-    toast.success(`${parsedQuantity} ${parsedQuantity === 1 ? "unidade adicionada" : "unidades adicionadas"} à separação.`);
+    toast.success(
+      `${parsedQuantity} ${parsedQuantity === 1 ? "unidade adicionada" : "unidades adicionadas"} à separação.`,
+    );
   };
 
   return (
@@ -144,7 +146,9 @@ export function SeparationTab({
           <div className="flex items-center gap-2 text-sm font-semibold text-success">
             <CheckCircle2 className="size-4" /> Concluídas
           </div>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-success">{completedUnits}</p>
+          <p className="mt-3 text-3xl font-extrabold tracking-tight text-success">
+            {completedUnits}
+          </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {completedItems.length} {completedItems.length === 1 ? "item" : "itens"} · unidades
           </p>
@@ -184,7 +188,11 @@ export function SeparationTab({
                     setQuantityError("");
                   }}
                 >
-                  <SelectTrigger id="separation-product" className="h-12 w-full" aria-label="Escolher produto">
+                  <SelectTrigger
+                    id="separation-product"
+                    className="h-12 w-full"
+                    aria-label="Escolher produto"
+                  >
                     <SelectValue placeholder="Escolha uma ração" />
                   </SelectTrigger>
                   <SelectContent>
@@ -307,7 +315,8 @@ export function SeparationTab({
           <AlertDialogHeader>
             <AlertDialogTitle>Concluir este item?</AlertDialogTitle>
             <AlertDialogDescription>
-              Confirme que todas as {completeTarget?.quantity} unidades de {completeTarget?.productName}
+              Confirme que todas as {completeTarget?.quantity} unidades de{" "}
+              {completeTarget?.productName}
               foram separadas. O item será movido para concluídos e registrado no histórico.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -316,7 +325,8 @@ export function SeparationTab({
             <AlertDialogAction
               className="h-11"
               onClick={async () => {
-                if (completeTarget && await onComplete(completeTarget.id)) toast.success("Item concluído e registrado no histórico.");
+                if (completeTarget && (await onComplete(completeTarget.id)))
+                  toast.success("Item concluído e registrado no histórico.");
               }}
             >
               <Check className="size-4" /> Confirmar conclusão
@@ -344,7 +354,8 @@ export function SeparationTab({
             <AlertDialogAction
               className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
-                if (removeTarget && await onRemove(removeTarget.id)) toast.success("Item removido da separação.");
+                if (removeTarget && (await onRemove(removeTarget.id)))
+                  toast.success("Item removido da separação.");
               }}
             >
               Remover item
@@ -447,7 +458,11 @@ function EditQuantityDialog({
       return;
     }
     setSaving(true);
-    try { await onSave(parsedQuantity); } finally { setSaving(false); }
+    try {
+      await onSave(parsedQuantity);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -518,8 +533,8 @@ function InstallHint() {
           <h3 className="font-bold">Instale no seu iPhone</h3>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             Abra no Safari, toque em <Share className="inline size-4 align-[-2px]" /> Compartilhar e
-            escolha <strong>Adicionar à Tela de Início</strong>. Assim o Catálogo Pet fica com cara de
-            aplicativo.
+            escolha <strong>Adicionar à Tela de Início</strong>. Assim o Catálogo Pet fica com cara
+            de aplicativo.
           </p>
         </div>
       </div>

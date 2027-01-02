@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { addProduct, addToSeparation, completeSeparationItem } from "./catalog-domain";
 import { createEmptyState } from "./catalog-model";
-import { ensureCurrentDay, loadCatalogState, saveCatalogState, STORAGE_KEY } from "./catalog-storage";
+import {
+  ensureCurrentDay,
+  loadCatalogState,
+  saveCatalogState,
+  STORAGE_KEY,
+} from "./catalog-storage";
 
 describe("catalog storage", () => {
   beforeEach(() => {
@@ -24,15 +29,15 @@ describe("catalog storage", () => {
       photoUrl: "",
     };
     const withProduct = addProduct(createEmptyState(), draft);
-    const product = withProduct.products[0];
+    const product = withProduct.products[0]!;
     const queued = addToSeparation(withProduct, product, 2);
-    const completed = completeSeparationItem(queued, queued.separationItems[0].id);
+    const completed = completeSeparationItem(queued, queued.separationItems[0]!.id);
 
     saveCatalogState(completed);
     const restored = loadCatalogState();
 
     expect(restored.products).toHaveLength(1);
-    expect(restored.separationItems[0].status).toBe("completed");
+    expect(restored.separationItems[0]!.status).toBe("completed");
     expect(restored.history).toHaveLength(1);
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}").products).toHaveLength(1);
   });
@@ -54,9 +59,9 @@ describe("catalog storage", () => {
       photoUrl: "",
     };
     const withProduct = addProduct(createEmptyState(oldDate), draft, oldDate);
-    const product = withProduct.products[0];
+    const product = withProduct.products[0]!;
     const queued = addToSeparation(withProduct, product, 2, oldDate);
-    const completed = completeSeparationItem(queued, queued.separationItems[0].id, oldDate);
+    const completed = completeSeparationItem(queued, queued.separationItems[0]!.id, oldDate);
 
     const nextDay = ensureCurrentDay(completed, newDate);
 

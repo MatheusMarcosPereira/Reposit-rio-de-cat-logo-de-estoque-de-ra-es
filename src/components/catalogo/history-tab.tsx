@@ -84,7 +84,13 @@ export function HistoryTab({ history, search, onSearchChange }: HistoryTabProps)
           <Button type="button" variant="outline" size="sm" className="h-10" onClick={setToday}>
             Hoje
           </Button>
-          <Button type="button" variant="outline" size="sm" className="h-10" onClick={setLastSevenDays}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-10"
+            onClick={setLastSevenDays}
+          >
             Últimos 7 dias
           </Button>
           {(search.from || search.to) && (
@@ -146,16 +152,22 @@ export function HistoryTab({ history, search, onSearchChange }: HistoryTabProps)
       ) : (
         <div className="space-y-5">
           {grouped.map(([dateKey, entries]) => (
-            <section key={dateKey} className="space-y-3" aria-label={`Separações de ${formatDateKey(dateKey)}`}>
+            <section
+              key={dateKey}
+              className="space-y-3"
+              aria-label={`Separações de ${formatDateKey(dateKey)}`}
+            >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <CalendarDays className="size-5 text-primary" />
-                  <h3 className="font-bold capitalize">{formatDateKey(dateKey, {
-                    weekday: "long",
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                  })}</h3>
+                  <h3 className="font-bold capitalize">
+                    {formatDateKey(dateKey, {
+                      weekday: "long",
+                      day: "2-digit",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </h3>
                 </div>
                 <span className="shrink-0 text-sm font-semibold text-muted-foreground">
                   {entries.reduce((total, entry) => total + entry.quantity, 0)} un.
@@ -185,11 +197,15 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
         <p className="mt-1 text-sm text-muted-foreground">
           {entry.brand} · {formatWeight(entry.weightKg)}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">Concluído às {formatTime(entry.completedAt)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Concluído às {formatTime(entry.completedAt)}
+        </p>
       </div>
       <div className="shrink-0 text-right">
         <p className="text-2xl font-extrabold text-primary">{entry.quantity}</p>
-        <p className="text-xs text-muted-foreground">{entry.quantity === 1 ? "unidade" : "unidades"}</p>
+        <p className="text-xs text-muted-foreground">
+          {entry.quantity === 1 ? "unidade" : "unidades"}
+        </p>
       </div>
     </div>
   );
@@ -202,7 +218,9 @@ function EmptyHistory({ title, description }: { title: string; description: stri
         <History className="size-8" />
       </div>
       <h3 className="mt-5 text-xl font-bold">{title}</h3>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{description}</p>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+        {description}
+      </p>
     </div>
   );
 }
