@@ -74,8 +74,8 @@ function initialForm(product: Product | null): FormState {
   return {
     name: product.name,
     brand: product.brand,
-    weightKg: String(product.weightKg),
-    phase: product.phase,
+    weightKg: product.weightKg === null ? "" : String(product.weightKg),
+    phase: product.phase ?? "",
     category: product.category,
     flavor: product.flavor,
     size: product.size,

@@ -1,37 +1,51 @@
-import { useEffect } from "react";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  addCloudSeparation,
-  catalogQueryKey,
-  changeCloudSeparation,
-  deleteCloudProduct,
-  loadCloudCatalog,
-  saveCloudProduct,
-} from "@/lib/catalog-cloud";
-import { getDateKey, type Product, type ProductDraft } from "@/lib/catalog-model";
+  addToSeparation,
+  completeSeparationItem,
+  removeSeparationItem,
+  updateSeparationQuantity,
+} from "@/lib/catalog-domain";
+import { ensureCurrentDay, loadCatalogState, saveCatalogState } from "@/lib/catalog-storage";
+import { getDateKey, type CatalogState, type Product } from "@/lib/catalog-model";
+
+export const catalogQueryKey = ["pet-catalog-local"] as const;
 
 export function useCatalogStore() {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery({
     queryKey: catalogQueryKey,
-    queryFn: loadCloudCatalog,
-    staleTime: 30_000,
-    refetchInterval: 30 * 60_000,
-    retry: false,
+    queryFn: () => loadCatalogState(),
+    staleTime: Infinity,
   });
-  const mutation = useMutation({
-    mutationFn: async (operation: () => Promise<void>) => operation(),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: catalogQueryKey });
+
+  const setState = useCallback(
+    (update: (state: CatalogState) => CatalogState): boolean => {
+      try {
+        const current = queryClient.getQueryData<CatalogState>(catalogQueryKey) ?? data;
+        const next = update(current);
+        saveCatalogState(next);
+        queryClient.setQueryData(catalogQueryKey, next);
+        return true;
+      } catch {
+        toast.error("Não foi possível salvar neste navegador.");
+        return false;
+      }
     },
-  });
+    [data, queryClient],
+  );
+
   useEffect(() => {
     const checkDay = () => {
-      if (data.state.separationDate !== getDateKey())
-        void queryClient.invalidateQueries({ queryKey: catalogQueryKey });
+      const current = queryClient.getQueryData<CatalogState>(catalogQueryKey) ?? data;
+      if (current.separationDate !== getDateKey()) {
+        const next = ensureCurrentDay(current);
+        saveCatalogState(next);
+        queryClient.setQueryData(catalogQueryKey, next);
+      }
     };
-    const interval = window.setInterval(checkDay, 1000);
+    const interval = window.setInterval(checkDay, 60_000);
     window.addEventListener("focus", checkDay);
     document.addEventListener("visibilitychange", checkDay);
     return () => {
@@ -39,46 +53,22 @@ export function useCatalogStore() {
       window.removeEventListener("focus", checkDay);
       document.removeEventListener("visibilitychange", checkDay);
     };
-  }, [data.state.separationDate, queryClient]);
-  const run = async (operation: () => Promise<void>): Promise<boolean> => {
-    if (data.accessRequired) {
-      toast.error(
-        "O acesso privado aguarda a configuração de entrada por conta. Nenhum dado foi salvo.",
-      );
-      return false;
-    }
-    try {
-      await mutation.mutateAsync(operation);
-      return true;
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Não foi possível salvar. Tente novamente.",
-      );
-      return false;
-    }
-  };
+  }, [data, queryClient]);
+
   return {
-    state: data.state,
-    accessRequired: data.accessRequired,
-    isSaving: mutation.isPending,
-    addProduct: (draft: ProductDraft) => run(() => saveCloudProduct(draft)),
-    updateProduct: (id: string, draft: ProductDraft) =>
-      run(() =>
-        saveCloudProduct(
-          draft,
-          data.state.products.find((p) => p.id === id),
-        ),
-      ),
-    deleteProduct: (id: string) =>
-      run(async () => {
-        const product = data.state.products.find((p) => p.id === id);
-        if (product) await deleteCloudProduct(product);
-      }),
-    addToSeparation: (product: Product, quantity: number) =>
-      run(() => addCloudSeparation(product.id, quantity)),
-    updateSeparationQuantity: (id: string, quantity: number) =>
-      run(() => changeCloudSeparation(id, "quantity", quantity)),
-    removeSeparationItem: (id: string) => run(() => changeCloudSeparation(id, "remove")),
-    completeSeparationItem: (id: string) => run(() => changeCloudSeparation(id, "complete")),
+    state: data,
+    accessRequired: false,
+    isSaving: false,
+    addProduct: async () => false,
+    updateProduct: async () => false,
+    deleteProduct: async () => false,
+    addToSeparation: async (product: Product, quantity: number) =>
+      setState((state) => addToSeparation(state, product, quantity)),
+    updateSeparationQuantity: async (id: string, quantity: number) =>
+      setState((state) => updateSeparationQuantity(state, id, quantity)),
+    removeSeparationItem: async (id: string) =>
+      setState((state) => removeSeparationItem(state, id)),
+    completeSeparationItem: async (id: string) =>
+      setState((state) => completeSeparationItem(state, id)),
   };
 }

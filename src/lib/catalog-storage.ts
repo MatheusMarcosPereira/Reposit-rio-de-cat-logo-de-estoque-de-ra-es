@@ -1,4 +1,5 @@
 import { createEmptyState, getDateKey, type CatalogState } from "./catalog-model";
+import { productCatalog } from "./product-catalog";
 
 const STORAGE_KEY = "catalogo-pet:state:v1";
 
@@ -13,7 +14,7 @@ function normalizeState(value: unknown, now = new Date()): CatalogState {
   const candidate = value as Partial<CatalogState>;
   const fallback = createEmptyState(now);
   const state: CatalogState = {
-    products: Array.isArray(candidate.products) ? candidate.products : [],
+    products: productCatalog,
     separationItems: Array.isArray(candidate.separationItems) ? candidate.separationItems : [],
     history: Array.isArray(candidate.history) ? candidate.history : [],
     separationDate:
@@ -25,22 +26,29 @@ function normalizeState(value: unknown, now = new Date()): CatalogState {
 }
 
 export function loadCatalogState(now = new Date()): CatalogState {
-  if (typeof window === "undefined") return createEmptyState(now);
+  const withProducts = (state: CatalogState): CatalogState => ({
+    ...state,
+    products: productCatalog,
+  });
+  if (typeof window === "undefined") return withProducts(createEmptyState(now));
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? normalizeState(JSON.parse(raw), now) : createEmptyState(now);
+    return withProducts(raw ? normalizeState(JSON.parse(raw), now) : createEmptyState(now));
   } catch {
-    return createEmptyState(now);
+    return withProducts(createEmptyState(now));
   }
 }
 
 export function saveCatalogState(state: CatalogState): void {
   if (typeof window === "undefined") return;
-  const products = state.products.map((product) => {
-    const { photoUrl: _photoUrl, ...storedProduct } = product;
-    return storedProduct;
-  });
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, products }));
+  window.localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      separationItems: state.separationItems,
+      history: state.history,
+      separationDate: state.separationDate,
+    }),
+  );
 }
 
 export { STORAGE_KEY };

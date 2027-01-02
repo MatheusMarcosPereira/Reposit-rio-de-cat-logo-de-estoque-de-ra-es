@@ -1,23 +1,11 @@
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
-import { Suspense, useEffect, useState } from "react";
-import {
-  History,
-  ListChecks,
-  LoaderCircle,
-  Package,
-  PawPrint,
-  ShieldCheck,
-  LogOut,
-} from "lucide-react";
+import { Suspense } from "react";
+import { History, ListChecks, LoaderCircle, Package, PawPrint } from "lucide-react";
 import { CatalogTab } from "@/components/catalogo/catalog-tab";
 import { SeparationTab } from "@/components/catalogo/separation-tab";
 import { HistoryTab } from "@/components/catalogo/history-tab";
-import { AuthGate } from "@/components/catalogo/auth-gate";
 import { useCatalogStore } from "@/hooks/use-catalog-store";
-import { supabase } from "@/integrations/supabase/client";
-import type { Session } from "@supabase/supabase-js";
 import type { AppSearch, AppTab, SearchPatch } from "@/lib/app-search";
-import type { ProductDraft } from "@/lib/catalog-model";
 
 const tabs: { id: AppTab; label: string; icon: typeof Package }[] = [
   { id: "separacao", label: "Separação", icon: ListChecks },
@@ -88,8 +76,8 @@ function Index() {
             <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Catálogo Pet</h1>
             <p className="text-sm text-muted-foreground">Rações &amp; estoque</p>
           </div>
-          <div className="ml-auto hidden items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm text-secondary-foreground sm:flex">
-            <ShieldCheck className="size-4" /> Espaço privado
+          <div className="ml-auto hidden rounded-full bg-secondary px-4 py-2 text-sm text-secondary-foreground sm:block">
+            Catálogo Pet
           </div>
         </div>
       </header>
@@ -123,30 +111,6 @@ function Index() {
   );
 }
 function Workspace() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [checking, setChecking] = useState(true);
-  const [recovery, setRecovery] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) {
-        setSession(data.session);
-        setChecking(false);
-      }
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      setSession(nextSession);
-      if (event === "PASSWORD_RECOVERY") setRecovery(true);
-      setChecking(false);
-    });
-    return () => {
-      alive = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
-  if (checking) return <Loading />;
-  if (recovery) return <AuthGate recovery onRecoveryComplete={() => setRecovery(false)} />;
-  if (!session) return <AuthGate />;
   return <AuthenticatedWorkspace />;
 }
 function AuthenticatedWorkspace() {
@@ -165,31 +129,8 @@ function AuthenticatedWorkspace() {
       replace: true,
     });
   };
-  const saveProduct = (draft: ProductDraft, id?: string) =>
-    id ? store.updateProduct(id, draft) : store.addProduct(draft);
   return (
     <div className="space-y-5">
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => void supabase.auth.signOut()}
-          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-secondary"
-        >
-          <LogOut className="size-4" /> Sair da conta
-        </button>
-      </div>
-      {store.accessRequired && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm leading-relaxed"
-        >
-          <p className="font-bold">Não foi possível acessar os dados privados</p>
-          <p className="mt-1">
-            Sua sessão está ativa, mas o banco recusou o acesso. Confira as políticas de segurança e
-            tente novamente.
-          </p>
-        </div>
-      )}
       <div aria-busy={store.isSaving}>
         {(search.tab ?? "separacao") === "separacao" && (
           <SeparationTab
@@ -207,8 +148,6 @@ function AuthenticatedWorkspace() {
             products={store.state.products}
             search={search}
             onSearchChange={onSearchChange}
-            onSaveProduct={saveProduct}
-            onDeleteProduct={store.deleteProduct}
           />
         )}
         {search.tab === "historico" && (

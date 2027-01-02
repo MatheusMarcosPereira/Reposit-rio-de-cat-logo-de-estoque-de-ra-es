@@ -30,8 +30,8 @@ export interface Product {
   id: string;
   name: string;
   brand: string;
-  weightKg: number;
-  phase: Phase;
+  weightKg: number | null;
+  phase: Phase | null;
   category: Category;
   flavor: string;
   size: string;
@@ -48,7 +48,7 @@ export interface Product {
 export interface ProductDraft {
   name: string;
   brand: string;
-  weightKg: number;
+  weightKg: number | null;
   phase: Phase;
   category: Category;
   flavor: string;
@@ -67,7 +67,7 @@ export interface SeparationItem {
   productId: string;
   productName: string;
   brand: string;
-  weightKg: number;
+  weightKg: number | null;
   quantity: number;
   status: SeparationStatus;
   addedAt: string;
@@ -79,7 +79,7 @@ export interface HistoryEntry {
   productId: string;
   productName: string;
   brand: string;
-  weightKg: number;
+  weightKg: number | null;
   quantity: number;
   completedAt: string;
   dateKey: string;
@@ -119,7 +119,9 @@ export function isPositiveInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647;
 }
 
-export function formatWeight(weightKg: number): string {
+export function formatWeight(weightKg: number | null): string {
+  if (weightKg === null) return "Peso não informado";
+  if (weightKg > 0 && weightKg < 1) return `${Math.round(weightKg * 1000)} g`;
   return `${weightKg.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg`;
 }
 

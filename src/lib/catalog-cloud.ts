@@ -141,6 +141,7 @@ export function validatePhoto(file: File): void {
 }
 
 export async function saveCloudProduct(draft: ProductDraft, existing?: Product): Promise<void> {
+  if (draft.weightKg === null) throw new Error("Informe o peso antes de salvar.");
   if (draft.photoFile) validatePhoto(draft.photoFile);
   const fields = {
     name: draft.name.trim(),
